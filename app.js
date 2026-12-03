@@ -425,44 +425,55 @@ class ExpandedMatrix {
 
         return this.getLineSnapshot();
     }
+line_to_matrix() {
+    const pairs = {
+        A: [1, 2],
+        B: [2, 3],
+        C: [3, 4],
+        D: [4, 1]
+    };
 
-    line_to_matrix() {
-        const pairs = {
-            A: [1, 2],
-            B: [2, 3],
-            C: [3, 4],
-            D: [4, 1]
-        };
+    const result = [];
 
-        const result = [];
+    let previousLetter = null;
+    let occurrence = 0;
+    let previousNumber = null;
 
-        let previousLetter = null;
-        let occurrence = 0;
+    // Process from left to right in storage,
+    // which represents right to left in reading order.
+    for (let i = 0; i < this.line.length; i++) {
+        const letter = this.line[i];
 
-        // Process from left to right in storage,
-        // which represents right to left in reading order.
-        for (let i = 0; i < this.line.length; i++) {
-            const letter = this.line[i];
+        const pair = pairs[letter];
 
-            if (letter !== previousLetter) {
-                previousLetter = letter;
-                occurrence = 0;
+        if (!pair) continue;
+
+        // Reset alternation when the letter changes.
+        if (letter !== previousLetter) {
+            previousLetter = letter;
+            occurrence = 0;
+
+            // Avoid repeating the previous number.
+            if (pair[0] === previousNumber) {
+                occurrence = 1;
             }
-
-            const pair = pairs[letter];
-
-            if (!pair) continue;
-
-            result.push(pair[occurrence]);
-
-            occurrence = 1 - occurrence;
         }
 
-        // Restore the reader's left-to-right order.
-        result.reverse();
+        const number = pair[occurrence];
 
-        return result;
+        result.push(number);
+
+        previousNumber = number;
+
+        // Alternate between the two numbers.
+        occurrence = 1 - occurrence;
     }
+
+    // Restore the reader's left-to-right order.
+    result.reverse();
+
+    return result;
+}
 
     // --------------------------------------------------------
     // EXPANDED LINE STORAGE
@@ -766,12 +777,14 @@ function renderMatrix() {
 // ============================================================
 
 function buildWordTable(numbers, startIndex) {
+
     const SEGMENT_SIZE = 32;
 
     let html = `
         <table
             style="
                 border-collapse: collapse;
+                border-spacing: 0;
                 margin: 0 0 10px 0;
                 direction: ltr;
                 table-layout: fixed;
@@ -790,14 +803,25 @@ function buildWordTable(numbers, startIndex) {
             column < Math.min(startIndex + SEGMENT_SIZE, numbers.length);
             column++
         ) {
-            const number = numbers[column];
 
+            const number = numbers[column];
             const value = number === row ? number : "";
+
+            // Every fourth column gets a thicker RIGHT border
+            const isFourthColumn =
+                (column - startIndex + 1) % 4 === 0;
+
+            const rightBorder = isFourthColumn
+                ? "4px solid #000000"
+                : "1px solid #000000";
 
             html += `
                 <td
                     style="
-                        border: 1px solid #000000;
+                        border-top: 1px solid #000000;
+                        border-bottom: 1px solid #000000;
+                        border-left: 1px solid #000000;
+                        border-right: ${rightBorder};
                         width: 0.44cm;
                         height: 0.22cm;
                         padding: 0;
@@ -915,6 +939,16 @@ function buildWordDocument(numbers) {
                 numbers,
                 segment.start
             );
+
+            body += `
+                <p style="
+                    margin: 0;
+                    padding: 0;
+                    height: 0.4cm;
+                    line-height: 0.4cm;
+                    font-size: 1pt;
+                ">&nbsp;</p>
+            `;
         }
 
         body += "</div>";
