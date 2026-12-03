@@ -425,55 +425,62 @@ class ExpandedMatrix {
 
         return this.getLineSnapshot();
     }
-line_to_matrix() {
-    const pairs = {
-        A: [1, 2],
-        B: [2, 3],
-        C: [3, 4],
-        D: [4, 1]
-    };
 
-    const result = [];
+    line_to_matrix() {
+        const pairs = {
+            A: [1, 2],
+            B: [2, 3],
+            C: [3, 4],
+            D: [4, 1]
+        };
 
-    let previousLetter = null;
-    let occurrence = 0;
-    let previousNumber = null;
+        const result = [];
 
-    // Process from left to right in storage,
-    // which represents right to left in reading order.
-    for (let i = 0; i < this.line.length; i++) {
-        const letter = this.line[i];
+        let previousLetter = null;
+        let occurrence = 0;
+        let previousNumber = null;
 
-        const pair = pairs[letter];
+        // Process from left to right in storage,
+        // which represents right to left in reading order.
+        for (let i = 0; i < this.line.length; i++) {
+            const letter = this.line[i];
 
-        if (!pair) continue;
+            const pair = pairs[letter];
 
-        // Reset alternation when the letter changes.
-        if (letter !== previousLetter) {
-            previousLetter = letter;
-            occurrence = 0;
+            if (!pair) continue;
 
-            // Avoid repeating the previous number.
-            if (pair[0] === previousNumber) {
-                occurrence = 1;
+            // Reset alternation when the letter changes.
+            if (letter !== previousLetter) {
+                previousLetter = letter;
+                occurrence = 0;
+
+                const numberPlusTwo =
+                    previousNumber === null
+                        ? null
+                        : ((previousNumber - 1 + 2) % 4) + 1;
+
+
+                // Avoid repeating the previous number.
+                if (pair[0] === previousNumber || pair[0] === numberPlusTwo) {
+                    occurrence = 1;
+                }
             }
+
+            const number = pair[occurrence];
+
+            result.push(number);
+
+            previousNumber = number;
+
+            // Alternate between the two numbers.
+            occurrence = 1 - occurrence;
         }
 
-        const number = pair[occurrence];
+        // Restore the reader's left-to-right order.
+        result.reverse();
 
-        result.push(number);
-
-        previousNumber = number;
-
-        // Alternate between the two numbers.
-        occurrence = 1 - occurrence;
+        return result;
     }
-
-    // Restore the reader's left-to-right order.
-    result.reverse();
-
-    return result;
-}
 
     // --------------------------------------------------------
     // EXPANDED LINE STORAGE
@@ -954,44 +961,44 @@ function buildWordDocument(numbers) {
         body += "</div>";
     }
 
-    return `
-<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
+        return `
+    <!DOCTYPE html>
+    <html>
+    <head>
+    <meta charset="UTF-8">
 
-<style>
+    <style>
 
-@page {
-    size: A4 landscape;
-    margin: 1cm;
-}
+    @page {
+        size: A4 landscape;
+        margin: 1cm;
+    }
 
-body {
-    margin: 0;
-    padding: 0;
-    font-family: Arial, sans-serif;
-}
+    body {
+        margin: 0;
+        padding: 0;
+        font-family: Arial, sans-serif;
+    }
 
-table {
-    border-collapse: collapse;
-}
+    table {
+        border-collapse: collapse;
+    }
 
-td {
-    border: 1px solid #000000;
-}
+    td {
+        border: 1px solid #000000;
+    }
 
-</style>
+    </style>
 
-</head>
+    </head>
 
-<body>
+    <body>
 
-${body}
+    ${body}
 
-</body>
-</html>
-`;
+    </body>
+    </html>
+    `;
 }
 
 function exportExpandedMatrixToWord() {
